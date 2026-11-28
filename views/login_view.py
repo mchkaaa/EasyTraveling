@@ -1,6 +1,6 @@
 import flet as ft
 import re
-from database import verify_user
+from services.database import verify_user
 
 
 def get_login_view(page: ft.Page):

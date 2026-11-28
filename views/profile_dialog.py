@@ -1,7 +1,7 @@
 import os
 import sqlite3
 import flet as ft
-from database import update_user_name
+from services.database import update_user_name
 
 
 def create_profile_controller(page: ft.Page, user_id):

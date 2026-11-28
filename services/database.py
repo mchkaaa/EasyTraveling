@@ -125,6 +125,34 @@ def delete_saved_trip(trip_id):
     finally:
         conn.close()
 
+def get_user_trips(user_id):
+    conn = sqlite3.connect(DB_NAME)
+    try:
+        cursor = conn.cursor()
+        cursor.execute(
+            "SELECT id, origin, destination, dates, plan_data FROM saved_trips WHERE user_id = ? ORDER BY id DESC",
+            (user_id,),
+        )
+        return cursor.fetchall()
+    finally:
+        conn.close()
+
+
+def update_trip_plan_data(trip_id, plan_data_json):
+    conn = sqlite3.connect(DB_NAME)
+    try:
+        cursor = conn.cursor()
+        cursor.execute(
+            "UPDATE saved_trips SET plan_data = ? WHERE id = ?",
+            (plan_data_json, trip_id),
+        )
+        conn.commit()
+        return True
+    except Exception:
+        return False
+    finally:
+        conn.close()
+
 # 3. (На майбутнє) Функція для оновлення аватарки
 def update_user_avatar(user_id, avatar_path):
     try:

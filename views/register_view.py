@@ -1,7 +1,7 @@
 import flet as ft
 import re
-from database import create_user, verify_user, check_email_exists
-from email_service import generate_otp, send_otp_email
+from services.database import create_user, verify_user, check_email_exists
+from services.email_service import generate_otp, send_otp_email
 
 
 def get_register_view(page: ft.Page):

@@ -3,7 +3,7 @@ from views.login_view import get_login_view
 from views.register_view import get_register_view
 from views.planner_view import get_planner_view
 from views.trips_view import get_trips_view
-from database import init_db
+from services.database import init_db
 import os
 from dotenv import load_dotenv
 
@@ -46,4 +46,7 @@ def main(page: ft.Page):
     page.on_route_change = route_change
     page.go("/login")
 
-ft.app(target=main)
+if hasattr(ft, "run"):
+    ft.run(main)
+else:
+    ft.app(target=main)
