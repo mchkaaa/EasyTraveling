@@ -180,6 +180,24 @@ def get_planner_view(page: ft.Page):
             destination=destination_field.value,
             date=f"{start_btn.text} — {end_btn.text}"
         )
+
+                # Перевірка помилок під час пошуку авіаквитків
+        if flight_data.startswith("ПОМИЛКА:"):
+            results_container.controls.clear()
+            results_container.controls.append(
+                ft.Text(
+                    flight_data,
+                    color=ft.colors.RED,
+                    size=16
+                )
+            )
+
+            btn.disabled = False
+            btn.text = "Згенерувати тур"
+            btn.update()
+            page.update()
+            return
+        
         weather_info = get_city_weather(destination_field.value)
         city_photo = get_city_image_url(destination_field.value)
 

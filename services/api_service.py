@@ -2,6 +2,7 @@ import os
 import requests
 import re
 from dotenv import load_dotenv
+from datetime import datetime
 
 load_dotenv()
 
@@ -68,26 +69,85 @@ def get_one_way_flights(origin_id, dest_id, date, api_key):
     except Exception:
         return []
 
+
 def search_flights(origin, destination, date):
     api_key = os.getenv("SERPAPI_KEY")
-    if not api_key:
-        return "API ключ SerpApi не знайдено."
 
+    if not api_key:
+        return "API ключ SerpAPI не знайдено."
+
+    # Отримуємо дві дати з тексту
+    dates = re.findall(r'\d{2}\.\d{2}\.\d{4}', date)
+
+    # Перевіряємо, чи користувач вибрав обидві дати
+    if len(dates) != 2:
+        return "ПОМИЛКА: Необхідно правильно вказати дату вильоту та повернення."
+
+    try:
+        # Перетворюємо текстові дати у формат datetime
+        outbound_dt = datetime.strptime(dates[0], "%d.%m.%Y")
+        return_dt = datetime.strptime(dates[1], "%d.%m.%Y")
+
+        # Перевіряємо послідовність дат
+        if return_dt <= outbound_dt:
+            return "ПОМИЛКА: Дата повернення повинна бути пізніше дати вильоту."
+
+        # Перетворюємо дати у формат YYYY-MM-DD для SerpAPI
+        outbound_date = outbound_dt.strftime("%Y-%m-%d")
+        return_date = return_dt.strftime("%Y-%m-%d")
+
+    except ValueError:
+        return "ПОМИЛКА: Некоректний формат дати. Перевірте введені значення."
+
+    # Визначаємо коди аеропортів або міст
     origin_id = get_location_id(origin)
     dest_id = get_location_id(destination)
 
     if not origin_id or not dest_id:
-        return f"Не вдалося знайти аеропорти для {origin} або {destination}."
+        return f"Не вдалося знайти аеропорти або міста для {origin} чи {destination}."
 
-    try:
-        dates = re.findall(r'\d{2}\.\d{2}\.\d{4}', date)
-        if len(dates) >= 2:
-            outbound_date = f"{dates[0][6:10]}-{dates[0][3:5]}-{dates[0][0:2]}"
-            return_date = f"{dates[1][6:10]}-{dates[1][3:5]}-{dates[1][0:2]}"
-        else:
-            raise ValueError("Немає двох дат")
-    except:
-        outbound_date, return_date = "2026-12-15", "2026-12-20"
+    # Пошук авіаквитків у напрямку туди
+    outbound_results = get_one_way_flights(
+        origin_id,
+        dest_id,
+        outbound_date,
+        api_key
+    )
+
+    # Пошук авіаквитків у напрямку назад
+    return_results = get_one_way_flights(
+        dest_id,
+        origin_id,
+        return_date,
+        api_key
+    )
+
+    # Формуємо загальний результат
+    final_text = f"Квитки ({origin} <-> {destination}):\n"
+
+    final_text += "ТУДИ:\n"
+    final_text += (
+        "\n".join(outbound_results)
+        if outbound_results
+        else "Не знайдено"
+    )
+
+    final_text += "\nНАЗАД:\n"
+    final_text += (
+        "\n".join(return_results)
+        if return_results
+        else "Не знайдено"
+    )
+
+    print(
+        "========== ДАНІ ВІД GOOGLE FLIGHTS ==========\n"
+        + final_text
+        + "\n============================================="
+    )
+
+    return final_text
+
+    
 
     # Робимо два окремі пошуки!
     outbound_results = get_one_way_flights(origin_id, dest_id, outbound_date, api_key)
