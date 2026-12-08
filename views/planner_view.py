@@ -1,7 +1,7 @@
 import json
 import sqlite3
 import flet as ft
-
+from datetime import datetime
 from services.api_service import check_city_exists, search_flights
 from services.external_widgets_service import get_city_image_url, get_city_weather
 from views.planner_widgets import (
@@ -56,8 +56,22 @@ def get_planner_view(page: ft.Page):
             end_btn.text = f"По: {end_picker.value.strftime('%d.%m.%Y')}"
             page.update()
 
-    start_picker = ft.DatePicker(on_change=change_start_date)
-    end_picker = ft.DatePicker(on_change=change_end_date)
+
+    today = datetime.now()
+    start_picker = ft.DatePicker(
+        on_change=change_start_date,
+        first_date=datetime(2020, 1, 1),
+        last_date=datetime(2035, 12, 31),
+        current_date=today
+    )
+
+    end_picker = ft.DatePicker(
+        on_change=change_end_date,
+        first_date=datetime(2020, 1, 1),
+        last_date=datetime(2035, 12, 31),
+        current_date=today
+    )
+
     page.overlay.extend([start_picker, end_picker])
 
     # --- Поля пошуку ---
@@ -239,14 +253,6 @@ def get_planner_view(page: ft.Page):
             try:
                 conn = sqlite3.connect("travel.db")
                 cursor = conn.cursor()
-                cursor.execute('''CREATE TABLE IF NOT EXISTS saved_trips (
-                                    id INTEGER PRIMARY KEY AUTOINCREMENT,
-                                    user_id INTEGER,
-                                    origin TEXT,
-                                    destination TEXT,
-                                    dates TEXT,
-                                    plan_data TEXT
-                                )''')
                 plan_str = json.dumps(ai_plan, ensure_ascii=False)
                 cursor.execute(
                     '''INSERT INTO saved_trips (user_id, origin, destination, dates, plan_data)
